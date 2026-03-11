@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gen Alpha Slang Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0e14;
+            --card-bg: #161b22;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --error: #ef4444;
+            --text: #f1f5f9;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Language Switcher */
+        .lang-switch {
+            position: absolute;
+            top: -10px;
+            right: 20px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .lang-btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #8b949e;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .lang-btn.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: #21262d;
+            border-radius: 10px;
+            margin-bottom: 40px;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        .quiz-card {
+            background: var(--card-bg);
+            border: 1px solid #30363d;
+            border-radius: 24px;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            position: relative;
+        }
+
+        .difficulty-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: var(--accent);
+            color: #000;
+        }
+
+        h1 { font-family: 'Orbitron', sans-serif; font-size: 32px; margin: 0 0 10px 0; }
+
+        .example-box {
+            color: #8b949e;
+            font-size: 14px;
+            margin-bottom: 30px;
+            font-style: italic;
+            min-height: 40px;
+        }
+
+        .options-grid { display: flex; flex-direction: column; gap: 12px; }
+
+        .option-btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: var(--text);
+            padding: 16px;
+            border-radius: 14px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .option-btn:hover { border-color: #8b949e; background: #30363d; }
+        .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: var(--success); }
+        .option-btn.wrong { background: rgba(239, 68, 68, 0.2); border-color: var(--error); color: var(--error); }
+
+        .hidden { display: none; }
+
+        .score-circle {
+            width: 100px;
+            height: 100px;
+            line-height: 100px;
+            border-radius: 50%;
+            border: 4px solid var(--accent);
+            font-size: 24px;
+            font-weight: 800;
+            margin: 20px auto;
+        }
+
+        .restart-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="lang-switch">
+            <button class="lang-btn active" onclick="setLanguage('nl')">NL</button>
+            <button class="lang-btn" onclick="setLanguage('en')">EN</button>
+        </div>
+
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <div id="quiz-screen">
+            <div class="quiz-card">
+                <div id="difficulty" class="difficulty-badge">Easy</div>
+                <h1 id="slang-word">Word</h1>
+                <p id="example-sentence" class="example-box">Example</p>
+                <div class="options-grid" id="options"></div>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden">
+            <div class="quiz-card">
+                <h1 id="res-title">Quiz Voltooid!</h1>
+                <div class="score-circle" id="final-score">0/0</div>
+                <p id="result-text">Goed gedaan!</p>
+                <button class="restart-btn" onclick="location.reload()">Opnieuw Spelen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // De volledige lijst met alle woorden
+        const allWords = [
+          {
+    word: "Bestie",
+    explanationEn: "Short for best friend.",
+    explanationNl: "Afkorting voor beste vriend of vriendin.",
+    exampleEn: "I'm going shopping with my ... today.",
+    exampleNl: "Ik ga vandaag winkelen met mijn ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Bro",
+    explanationEn: "A casual way to refer to a male friend, or just anyone.",
+    explanationNl: "Een informele manier om naar een mannelijke vriend te verwijzen, of gewoon naar wie dan ook.",
+    exampleEn: "..., you won't believe what just happened.",
+    exampleNl: "..., je gelooft nooit wat er net is gebeurd.",
+    difficulty: "easy"
+  },
+  {
+    word: "Ghost",
+    explanationEn: "To stop responding to someone's texts, messages, posts, etc., effectively disappearing.",
+    explanationNl: "Stoppen met reageren op iemands berichten, waardoor je effectief verdwijnt.",
+    exampleEn: "We went on three dates and then he decided to ... me.",
+    exampleNl: "We hadden drie dates en toen besloot hij me te ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Vibe",
+    explanationEn: "The mood or feeling of a place, situation, or person.",
+    explanationNl: "De sfeer of het gevoel van een plek, situatie of persoon.",
+    exampleEn: "This cafe has a really chill ....",
+    exampleNl: "Dit café heeft een hele relaxte ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Cringe",
+    explanationEn: "Something so embarrassing or awkward it makes you feel uncomfortable.",
+    explanationNl: "Iets wat zo genant of ongemakkelijk is dat je je er ongemakkelijk bij voelt.",
+    exampleEn: "Watching that old video of myself is so ....",
+    exampleNl: "Kijken naar die oude video van mezelf is zo ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Flex",
+    explanationEn: "To show off.",
+    explanationNl: "Opscheppen of pronken.",
+    exampleEn: "He bought a Rolex just to ... on his ex.",
+    exampleNl: "Hij kocht een Rolex alleen maar om te ... naar zijn ex.",
+    difficulty: "easy"
+  },
+  {
+    word: "Salty",
+    explanationEn: "Jealous or upset.",
+    explanationNl: "Jaloers of overstuur.",
+    exampleEn: "He's just ... because he lost the game.",
+    exampleNl: "Hij is gewoon ... omdat hij de wedstrijd heeft verloren.",
+    difficulty: "easy"
+  },
+  {
+    word: "Tea",
+    explanationEn: "Gossip.",
+    explanationNl: "Roddel.",
+    exampleEn: "Come sit down, I have to spill the ... about what happened last night.",
+    exampleNl: "Kom zitten, ik moet de ... morsen over wat er gisteravond is gebeurd.",
+    difficulty: "easy"
+  },
+  {
+    word: "Sus",
+    explanationEn: "Short for suspicious.",
+    explanationNl: "Afkorting voor verdacht.",
+    exampleEn: "I don't believe his story, it sounds very ....",
+    exampleNl: "Ik geloof zijn verhaal niet, het klinkt erg ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Basic",
+    explanationEn: "A way to describe someone who lacks originality and enjoys the most mainstream and predictable things.",
+    explanationNl: "Een manier om iemand te beschrijven die originaliteit mist en van de meest mainstream en voorspelbare dingen houdt.",
+    exampleEn: "She only drinks pumpkin spice lattes, she's so ....",
+    exampleNl: "Ze drinkt alleen maar pumpkin spice lattes, ze is zo ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Fire",
+    explanationEn: "Cool, awesome.",
+    explanationNl: "Cool, geweldig.",
+    exampleEn: "That new song is absolutely ....",
+    exampleNl: "Dat nieuwe nummer is echt ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Mood",
+    explanationEn: "A word used to refer to something being relatable.",
+    explanationNl: "Een woord dat wordt gebruikt om aan te geven dat iets herkenbaar is.",
+    exampleEn: "That cat sleeping all day is a big ....",
+    exampleNl: "Die kat die de hele dag slaapt is echt een ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Extra",
+    explanationEn: "Over the top, excessive, dramatic.",
+    explanationNl: "Over the top, overdreven, dramatisch.",
+    exampleEn: "You don't need to wear a ballgown to the grocery store, you're being so ....",
+    exampleNl: "Je hoeft geen galajurk aan naar de supermarkt, je doet echt te ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Bruh",
+    explanationEn: "More modern version of 'bro.'",
+    explanationNl: "Modernere versie van 'bro' of 'gast'.",
+    exampleEn: "..., you can't be serious right now.",
+    exampleNl: "..., je meent dit toch niet.",
+    difficulty: "easy"
+  },
+  {
+    word: "GOAT",
+    explanationEn: "Greatest Of All Time.",
+    explanationNl: "De beste aller tijden.",
+    exampleEn: "Messi is the ... of football.",
+    exampleNl: "Messi is de ... van het voetbal.",
+    difficulty: "easy"
+  },
+
+  // MEDIUM
+  {
+    word: "Aesthetic",
+    explanationEn: "Another word for 'vibe' or visually pleasing.",
+    explanationNl: "Een ander woord voor 'vibe' of visueel aantrekkelijk.",
+    exampleEn: "Her Instagram feed has such a nice ....",
+    exampleNl: "Haar Instagram feed heeft echt een leuke ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Aura",
+    explanationEn: "Describes the energy somebody gives off.",
+    explanationNl: "Beschrijft de energie of uitstraling die iemand afgeeft.",
+    exampleEn: "He scored the winning goal, his ... is crazy right now.",
+    exampleNl: "Hij scoorde de winnende goal, zijn ... is bizar momenteel.",
+    difficulty: "medium"
+  },
+  {
+    word: "Baddie",
+    explanationEn: "A compliment, describing somebody looking good.",
+    explanationNl: "Een compliment dat iemand beschrijft die er goed uitziet.",
+    exampleEn: "You look like a total ... in that outfit!",
+    exampleNl: "Je ziet eruit als een echte ... in die outfit!",
+    difficulty: "medium"
+  },
+  {
+    word: "Bet",
+    explanationEn: "A response word synonymous with 'Ok, for sure.'",
+    explanationNl: "Een antwoordwoord dat synoniem is met 'Oke, zeker weten.'",
+    exampleEn: "'Want to grab food later?' '...'",
+    exampleNl: "'Zullen we straks wat eten?' '...'",
+    difficulty: "medium"
+  },
+  {
+    word: "Cap",
+    explanationEn: "Lying or a lie.",
+    explanationNl: "Liegen of een leugen.",
+    exampleEn: "He said he met Drake, but I think that's ....",
+    exampleNl: "Hij zei dat hij Drake heeft ontmoet, maar ik denk dat dat ... is.",
+    difficulty: "medium"
+  },
+  {
+    word: "Clout",
+    explanationEn: "Having a great social influence or following.",
+    explanationNl: "Een grote sociale invloed of aanhang hebben.",
+    exampleEn: "He only did that stunt for the ....",
+    exampleNl: "Hij deed die stunt alleen maar voor de ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Drip",
+    explanationEn: "Refers to a really cool outfit or item of clothing.",
+    explanationNl: "Verwijst naar een heel coole outfit of kledingstuk.",
+    exampleEn: "Look at his new shoes, he's got that ....",
+    exampleNl: "Kijk naar zijn nieuwe schoenen, hij heeft echt ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Era",
+    explanationEn: "A specific period in someone's life where they're focusing on a certain lifestyle.",
+    explanationNl: "Een specifieke periode in iemands leven waarin ze zich focussen op een bepaalde levensstijl.",
+    exampleEn: "I'm currently in my villain ....",
+    exampleNl: "Ik zit momenteel in mijn villain ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Facts",
+    explanationEn: "Used to mean that you are in agreement with something.",
+    explanationNl: "Gebruikt om aan te geven dat je het ergens mee eens bent.",
+    exampleEn: "'This pizza is the best in town.' '...!'",
+    exampleNl: "'Deze pizza is de beste van de stad.' '...!'",
+    difficulty: "medium"
+  },
+  {
+    word: "Glow-up",
+    explanationEn: "When someone becomes more attractive, usually over a short period of time.",
+    explanationNl: "Wanneer iemand aantrekkelijker wordt, meestal in een korte periode.",
+    exampleEn: "Did you see him after summer break? He had a massive ....",
+    exampleNl: "Heb je hem gezien na de zomervakantie? Hij had een enorme ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Ick",
+    explanationEn: "Something a person does that turns you off but doesn't necessarily make sense.",
+    explanationNl: "Iets wat iemand doet dat een afknapper is, maar niet per se logisch is.",
+    exampleEn: "The way he runs to catch the bus gave me the ....",
+    exampleNl: "De manier waarop hij rent om de bus te halen gaf me de ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Mid",
+    explanationEn: "Another way to say something is mediocre.",
+    explanationNl: "Een andere manier om te zeggen dat iets middelmatig is.",
+    exampleEn: "The movie wasn't terrible, but it was pretty ....",
+    exampleNl: "De film was niet vreselijk, maar best wel ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Simp",
+    explanationEn: "Someone who does way too much for a person they like.",
+    explanationNl: "Iemand die te veel moeite doet voor de aandacht van een ander, vaak romantisch.",
+    exampleEn: "He bought her a car after one date, what a ....",
+    exampleNl: "Hij kocht een auto voor haar na een date, wat een ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Slay",
+    explanationEn: "An expression of approval, usually of a person's appearance or actions.",
+    explanationNl: "Een uitdrukking van goedkeuring, meestal over iemands uiterlijk of acties.",
+    exampleEn: "You absolutely ... in that dress!",
+    exampleNl: "Je ... echt in die jurk!",
+    difficulty: "medium"
+  },
+  {
+    word: "Whip",
+    explanationEn: "Car.",
+    explanationNl: "Auto.",
+    exampleEn: "Check out my new ..., I just bought it yesterday.",
+    exampleNl: "Kijk naar mijn nieuwe ..., ik heb hem gisteren gekocht.",
+    difficulty: "medium"
+  },
+  {
+    word: "Catch feels",
+    explanationEn: "To develop romantic emotions for someone.",
+    explanationNl: "Romantische emoties voor iemand ontwikkelen.",
+    exampleEn: "I didn't mean to ..., but he's just so sweet.",
+    exampleNl: "Het was niet de bedoeling om ... te krijgen, maar hij is gewoon zo lief.",
+    difficulty: "medium"
+  },
+  {
+    word: "Touch grass",
+    explanationEn: "A way of calling attention to someone who's been online so long they're losing touch with reality.",
+    explanationNl: "Een manier om iemand erop te wijzen dat ze te lang online zijn en de realiteit uit het oog verliezen.",
+    exampleEn: "You've been playing video games for 14 hours, go ....",
+    exampleNl: "Je speelt al 14 uur videogames, ga ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Vibe check",
+    explanationEn: "A standard of energy someone has to 'pass'.",
+    explanationNl: "Een test van de energie of uitstraling die iemand moet 'halen'.",
+    exampleEn: "He was being rude to the waiter, so he failed the ....",
+    exampleNl: "Hij was onbeleefd tegen de ober, dus hij faalde de ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Bop",
+    explanationEn: "A really good song.",
+    explanationNl: "Een heel goed nummer.",
+    exampleEn: "Have you heard the new Sabrina Carpenter song? It's a total ....",
+    exampleNl: "Heb je het nieuwe nummer van Sabrina Carpenter gehoord? Het is echt een ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Slaps",
+    explanationEn: "Something that's really great, often used for music or food.",
+    explanationNl: "Iets dat echt geweldig is, vaak gebruikt voor muziek of eten.",
+    exampleEn: "This new album absolutely ....",
+    exampleNl: "Dit nieuwe album ... echt.",
+    difficulty: "medium"
+  },
+
+  // HARD
+  {
+    word: "Adulting",
+    explanationEn: "To do things a bona fide grown-up would do.",
+    explanationNl: "Volwassen dingen doen die een echte volwassene zou doen.",
+    exampleEn: "I paid my taxes today, I'm doing so much ...!",
+    exampleNl: "Ik heb vandaag mijn belastingen betaald, ik ben zo erg aan het ...!",
+    difficulty: "hard"
+  },
+  {
+    word: "Bed rot",
+    explanationEn: "The act of lying in bed for hours, mostly just being lazy.",
+    explanationNl: "Urenlang in bed liggen, meestal gewoon lui zijn.",
+    exampleEn: "I'm going to ... all weekend and watch Netflix.",
+    exampleNl: "Ik ga het hele weekend ... en Netflix kijken.",
+    difficulty: "hard"
+  },
+  {
+    word: "Blueprint",
+    explanationEn: "Used when someone did something so well that they became the standard by which everyone else does it.",
+    explanationNl: "Gebruikt wanneer iemand iets zo goed deed dat ze de standaard werden voor hoe iedereen anders het doet.",
+    exampleEn: "That boyband is the ... for all modern pop groups.",
+    exampleNl: "Die boyband is de ... voor alle moderne popgroepen.",
+    difficulty: "hard"
+  },
+  {
+    word: "Bussin",
+    explanationEn: "Really, really good, usually used for food.",
+    explanationNl: "Echt heel erg goed, meestal gebruikt voor eten.",
+    exampleEn: "These fries are absolutely ...!",
+    exampleNl: "Deze frietjes zijn echt ...!",
+    difficulty: "hard"
+  },
+  {
+    word: "Cheugy",
+    explanationEn: "Cringey or awkward, specifically used in reference to trends from the early/mid 2000s.",
+    explanationNl: "Cringey of ongemakkelijk, specifiek gebruikt voor trends uit de vroege/midden jaren 2000.",
+    exampleEn: "Wearing skinny jeans and side parts is considered ... now.",
+    exampleNl: "Skinny jeans en een zijscheiding dragen wordt nu als ... gezien.",
+    difficulty: "hard"
+  },
+  {
+    word: "Cooked",
+    explanationEn: "Being extremely tired, overwhelmed, or close to exhaustion.",
+    explanationNl: "Extreem moe, overweldigd of dicht bij uitputting zijn.",
+    exampleEn: "I have three exams tomorrow and haven't studied, I am ....",
+    exampleNl: "Ik heb morgen drie examens en heb niet gestudeerd, ik ben ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Delulu",
+    explanationEn: "Shorthand for 'delusional,' used to call out someone for choosing to reject reality.",
+    explanationNl: "Afkorting voor 'delusional' (waanvoorstellingen), gebruikt om iemand aan te spreken die de realiteit negeert.",
+    exampleEn: "She thinks he's going to text her back, she's so ....",
+    exampleNl: "Ze denkt dat hij haar gaat terugsturen, ze is zo ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Skibidi",
+    explanationEn: "A nonsense word that can mean cool, silly, or dumb.",
+    explanationNl: "Een onzinwoord dat cool, gek of dom kan betekenen.",
+    exampleEn: "What the ... are you talking about?",
+    exampleNl: "Waar heb je het in ...'s naam over?",
+    difficulty: "hard"
+  },
+  {
+    word: "Rizz",
+    explanationEn: "Comes from 'charisma,' refers to attractiveness or charm.",
+    explanationNl: "Komt van 'charisma', verwijst naar aantrekkingskracht of charme.",
+    exampleEn: "He managed to get her number in 5 minutes, his ... is unmatched.",
+    exampleNl: "Hij wist haar nummer in 5 minuten te krijgen, zijn ... is ongekend.",
+    difficulty: "hard"
+  },
+  {
+    word: "Gyatt",
+    explanationEn: "An exclamation of surprise or appreciation, often directed at someone attractive.",
+    explanationNl: "Een uitroep van verrassing of waardering, vaak gericht aan een aantrekkelijk persoon.",
+    exampleEn: "..., did you see her outfit?",
+    exampleNl: "..., heb je haar outfit gezien?",
+    difficulty: "hard"
+  },
+  {
+    word: "Looksmaxxing",
+    explanationEn: "The process of maximizing one's physical appearance through grooming, fitness, and fashion.",
+    explanationNl: "Het proces van het maximaliseren van je fysieke verschijning door verzorging, fitness en mode.",
+    exampleEn: "He's been ... all summer and looks completely different.",
+    exampleNl: "Hij is de hele zomer aan het ... geweest en ziet er compleet anders uit.",
+    difficulty: "hard"
+  },
+  {
+    word: "Mewing",
+    explanationEn: "A technique involving tongue placement to supposedly improve jawline definition.",
+    explanationNl: "Een techniek waarbij de tong op een bepaalde manier wordt geplaatst om zogenaamd de kaaklijn te verbeteren.",
+    exampleEn: "He can't talk right now, he's ....",
+    exampleNl: "Hij kan nu niet praten, hij is aan het ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Menty b",
+    explanationEn: "Shorthand for mental breakdown.",
+    explanationNl: "Afkorting voor een mentale inzinking (mental breakdown).",
+    exampleEn: "If I have to write one more essay, I'm going to have a full ....",
+    exampleNl: "Als ik nog een essay moet schrijven, krijg ik een volledige ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Girl math",
+    explanationEn: "A humorous way to justify purchases or financial decisions.",
+    explanationNl: "Een humoristische manier om aankopen of financiële beslissingen te rechtvaardigen.",
+    exampleEn: "If I pay with cash, it's basically free. That's just ....",
+    exampleNl: "Als ik met contant geld betaal, is het eigenlijk gratis. Dat is gewoon ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Roman Empire",
+    explanationEn: "A topic or historical event that someone thinks about frequently for no apparent reason.",
+    explanationNl: "Een onderwerp of historische gebeurtenis waar iemand vaak aan denkt zonder duidelijke reden.",
+    exampleEn: "The Titanic is my ..., I think about it at least once a week.",
+    exampleNl: "De Titanic is mijn ..., ik denk er minstens 1 keer per week aan.",
+    difficulty: "hard"
+  },
+  {
+    word: "Fanum tax",
+    explanationEn: "Stealing a little bit of your friend's food.",
+    explanationNl: "Een klein beetje van het eten van je vriend stelen.",
+    exampleEn: "I'm just taking the ... from your fries.",
+    exampleNl: "Ik neem gewoon de ... van jouw frietjes.",
+    difficulty: "hard"
+  },
+  {
+    word: "Ohio",
+    explanationEn: "Used to describe something weird, crazy, or chaotic.",
+    explanationNl: "Gebruikt om iets raars, geks of chaotisch te beschrijven.",
+    exampleEn: "That guy acting crazy on the train is so ....",
+    exampleNl: "Die gast die gek doet in de trein is echt ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Sigma",
+    explanationEn: "A lone wolf, a successful and highly independent man.",
+    explanationNl: "Een eenzame wolf, een succesvolle en zeer onafhankelijke man.",
+    exampleEn: "He doesn't care what anyone thinks, total ... male.",
+    exampleNl: "Het kan hem niet schelen wat iemand denkt, een echte ... man.",
+    difficulty: "hard"
+  },
+  {
+    word: "Let him cook",
+    explanationEn: "Let someone do their thing or finish what they're saying/doing.",
+    explanationNl: "Laat iemand zijn gang gaan of afmaken wat hij zegt/doet.",
+    exampleEn: "I know his idea sounds crazy, but ....",
+    exampleNl: "Ik weet dat zijn idee gek klinkt, maar ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Left no crumbs",
+    explanationEn: "To do something perfectly, leaving nothing to criticize.",
+    explanationNl: "Iets perfect doen, zonder iets over te laten om te bekritiseren.",
+    exampleEn: "She sang that song flawlessly, she ....",
+    exampleNl: "Ze zong dat nummer foutloos, ze ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Solulu",
+    explanationEn: "A cute or silly way of saying 'solution'.",
+    explanationNl: "Een schattige of gekke manier om 'oplossing' te zeggen.",
+    exampleEn: "Being delulu is the ....",
+    exampleNl: "Delulu zijn is de ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Gatekeep",
+    explanationEn: "To keep information or access to something a secret.",
+    explanationNl: "Informatie of toegang tot iets geheim houden.",
+    exampleEn: "Don't ... that skincare routine, tell us what you use!",
+    exampleNl: "Ga die huidverzorgingsroutine niet ..., vertel ons wat je gebruikt!",
+    difficulty: "hard"
+  },
+  {
+    word: "Zesty",
+    explanationEn: "Acting overly energetic, flamboyant, or slightly fruity.",
+    explanationNl: "Zich overdreven energiek, flamboyant of een beetje 'fruity' gedragen.",
+    exampleEn: "That dance move was a little ..., don't you think?",
+    exampleNl: "Die danspas was een beetje ..., vind je niet?",
+    difficulty: "hard"
+  },
+  {
+    word: "Pookie",
+    explanationEn: "An affectionate nickname for a friend or significant other.",
+    explanationNl: "Een aanhankelijke bijnaam voor een vriend of partner.",
+    exampleEn: "I missed you so much, ...!",
+    exampleNl: "Ik heb je zo gemist, ...!",
+    difficulty: "hard"
+  },
+  {
+    word: "Brain rot",
+    explanationEn: "Content that is so mindless or repetitive it feels like it's damaging your brain.",
+    explanationNl: "Content die zo hersenloos of repetitief is dat het voelt alsof het je hersenen beschadigt.",
+    exampleEn: "Scrolling TikTok for 5 hours straight is pure ....",
+    exampleNl: "5 uur lang op TikTok scrollen is pure ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Ratio",
+    explanationEn: "When a reply to a post gets more likes than the original post, indicating disagreement.",
+    explanationNl: "Wanneer een reactie op een post meer likes krijgt dan de originele post, wat duidt op onenigheid.",
+    exampleEn: "Your opinion is trash, get ...'d.",
+    exampleNl: "Jouw mening is waardeloos, get ...'d.",
+    difficulty: "hard"
+  },
+  {
+    word: "IJBOL",
+    explanationEn: "I Just Burst Out Laughing (the new LOL).",
+    explanationNl: "I Just Burst Out Laughing (de nieuwe LOL).",
+    exampleEn: "That meme you sent me had me ....",
+    exampleNl: "Door die meme die je me stuurde was ik aan het ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Glazing",
+    explanationEn: "Over-hyping or overly praising someone to an embarrassing degree.",
+    explanationNl: "Iemand overdreven ophemelen of prijzen tot op een gÃªnant niveau.",
+    exampleEn: "You need to stop ... him, he's not that good at basketball.",
+    exampleNl: "Je moet stoppen met hem te ..., hij is niet zo goed in basketbal.",
+    difficulty: "hard"
+  },
+  {
+    word: "Opp",
+    explanationEn: "Opposition or enemy.",
+    explanationNl: "Tegenstander of vijand.",
+    exampleEn: "I can't hang out with them, they're the ....",
+    exampleNl: "Ik kan niet met hen omgaan, zij zijn de ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Crash out",
+    explanationEn: "To lose control of your emotions and act recklessly or violently.",
+    explanationNl: "De controle over je emoties verliezen en roekeloos of gewelddadig handelen.",
+    exampleEn: "He's going to ... if he fails this test.",
+    exampleNl: "Hij gaat ... als hij zakt voor deze test.",
+    difficulty: "hard"
+  },
+  {
+    word: "Standing on business",
+    explanationEn: "Following through on your words, taking care of responsibilities, or not backing down.",
+    explanationNl: "Je woorden nakomen, je verantwoordelijkheden nemen of niet opgeven.",
+    exampleEn: "I told him I wouldn't text him back, I'm ....",
+    exampleNl: "Ik zei hem dat ik hem niet zou terugsturen, I'm ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Unserious",
+    explanationEn: "Not taking things seriously, or a situation that is ridiculous.",
+    explanationNl: "Dingen niet serieus nemen, of een situatie die belachelijk is.",
+    exampleEn: "This whole argument is so ..., I can't even.",
+    exampleNl: "Deze hele ruzie is zo ..., ik kan dit niet aan.",
+    difficulty: "hard"
+  },
+  {
+    word: "Yap",
+    explanationEn: "To talk excessively, often about nothing important.",
+    explanationNl: "Overdreven veel praten, vaak over niets belangrijks.",
+    exampleEn: "He's been ... for 20 minutes and hasn't made a point.",
+    exampleNl: "Hij is al 20 minuten aan het ... en heeft nog geen punt gemaakt.",
+    difficulty: "hard"
+  },
+  {
+    word: "Lore",
+    explanationEn: "The backstory or history of a person, friend group, or internet phenomenon.",
+    explanationNl: "Het achtergrondverhaal of de geschiedenis van een persoon, vriendengroep of internetfenomeen.",
+    exampleEn: "You need to know the ... before you can understand this joke.",
+    exampleNl: "Je moet de ... kennen voordat je deze grap kunt begrijpen.",
+    difficulty: "hard"
+  },
+  {
+    word: "Canon event",
+    explanationEn: "An unavoidable, often painful event that builds character and is necessary for someone's development.",
+    explanationNl: "Een onvermijdelijke, vaak pijnlijke gebeurtenis die karakter opbouwt en noodzakelijk is voor iemands ontwikkeling.",
+    exampleEn: "Getting a bad haircut in middle school is a ....",
+    exampleNl: "Een slecht kapsel krijgen op de middelbare school is een ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Lowkey",
+    explanationEn: "Slightly, secretly, or modestly.",
+    explanationNl: "Een beetje, stiekem, of bescheiden.",
+    exampleEn: "I ... want to stay home tonight instead of going out.",
+    exampleNl: "Ik wil ... vanavond thuisblijven in plaats van uitgaan.",
+    difficulty: "medium"
+  },
+  {
+    word: "Highkey",
+    explanationEn: "Very much, openly, or obviously.",
+    explanationNl: "Heel erg, openlijk, of overduidelijk.",
+    exampleEn: "I am ... obsessed with this new show.",
+    exampleNl: "Ik ben ... geobsedeerd door deze nieuwe serie.",
+    difficulty: "medium"
+  },
+  {
+    word: "Rent-free",
+    explanationEn: "When you can't stop thinking about something or someone.",
+    explanationNl: "Wanneer je niet kunt stoppen met aan iets of iemand te denken.",
+    exampleEn: "That embarrassing moment from 5 years ago lives ... in my head.",
+    exampleNl: "Dat gÃªnante moment van 5 jaar geleden leeft ... in mijn hoofd.",
+    difficulty: "medium"
+  },
+  {
+    word: "Valid",
+    explanationEn: "Understandable, acceptable, or reasonable.",
+    explanationNl: "Begrijpelijk, acceptabel, of redelijk.",
+    exampleEn: "You're mad he ate your fries? Honestly, that's ....",
+    exampleNl: "Ben je boos dat hij je frietjes heeft opgegeten? Eerlijk gezegd is dat ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Based",
+    explanationEn: "Being yourself and not caring what others think, or an agreeable opinion.",
+    explanationNl: "Jezelf zijn en je niet druk maken om wat anderen denken, of een mening waar je het mee eens bent.",
+    exampleEn: "He wore pajamas to the store, that's incredibly ....",
+    exampleNl: "Hij droeg een pyjama naar de winkel, dat is ongelooflijk ....",
+    difficulty: "medium"
+  },
+  {
+    word: "It's giving",
+    explanationEn: "Used to describe the vibe or energy something is projecting.",
+    explanationNl: "Gebruikt om de sfeer of energie te beschrijven die iets uitstraalt.",
+    exampleEn: "With that coat, ... 1920s detective.",
+    exampleNl: "Met die jas is het echt ... 1920s detective.",
+    difficulty: "medium"
+  },
+  {
+    word: "Ate",
+    explanationEn: "To do something exceptionally well.",
+    explanationNl: "Iets uitzonderlijk goed doen.",
+    exampleEn: "Did you see her performance? She absolutely ... that.",
+    exampleNl: "Heb je haar optreden gezien? Ze heeft dat echt ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Periodt",
+    explanationEn: "Used at the end of a sentence to emphasize a point, meaning end of discussion.",
+    explanationNl: "Gebruikt aan het einde van een zin om een punt te benadrukken, wat betekent: einde discussie.",
+    exampleEn: "That is the best movie of the year, ...!",
+    exampleNl: "Dat is de beste film van het jaar, ...!",
+    difficulty: "medium"
+  },
+  {
+    word: "Situationship",
+    explanationEn: "A romantic relationship that is undefined or uncommitted.",
+    explanationNl: "Een romantische relatie die ongedefinieerd of niet-bindend is.",
+    exampleEn: "We're not officially dating, it's just a ....",
+    exampleNl: "We hebben niet officieel een relatie, het is gewoon een ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Soft launch",
+    explanationEn: "Subtly hinting at a new relationship on social media without fully revealing the person.",
+    explanationNl: "Subtiel hinten naar een nieuwe relatie op sociale media zonder de persoon volledig te onthullen.",
+    exampleEn: "She posted a picture of two coffee cups, it's definitely a ....",
+    exampleNl: "Ze plaatste een foto van twee koffiekopjes, het is zeker een ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Main character energy",
+    explanationEn: "Acting like the star of your own life, often with confidence and flair.",
+    explanationNl: "Je gedragen als de ster van je eigen leven, vaak met zelfvertrouwen en flair.",
+    exampleEn: "Walking through the city with headphones on gives me ....",
+    exampleNl: "Met een koptelefoon op door de stad lopen geeft me ....",
+    difficulty: "medium"
+  },
+  {
+    word: "NPC",
+    explanationEn: "Non-Playable Character; someone who acts predictably or lacks independent thought.",
+    explanationNl: "Non-Playable Character; iemand die voorspelbaar handelt of geen onafhankelijke gedachten lijkt te hebben.",
+    exampleEn: "He just repeats the same three phrases, he's such an ....",
+    exampleNl: "Hij herhaalt gewoon dezelfde drie zinnen, hij is echt een ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Snatched",
+    explanationEn: "Looking very good, stylish, or physically fit.",
+    explanationNl: "Er heel goed, stijlvol of fysiek fit uitzien.",
+    exampleEn: "Her makeup is completely ... today.",
+    exampleNl: "Haar make-up is vandaag helemaal ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Stan",
+    explanationEn: "An overzealous or obsessive fan of a particular celebrity.",
+    explanationNl: "Een overijverige of obsessieve fan van een bepaalde beroemdheid.",
+    exampleEn: "I will forever ... Taylor Swift.",
+    exampleNl: "Ik zal voor altijd Taylor Swift ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Out of pocket",
+    explanationEn: "Acting inappropriately, wildly, or saying something uncalled for.",
+    explanationNl: "Ongepast, wild handelen of iets zeggen dat nergens op slaat.",
+    exampleEn: "That joke he made at the funeral was completely ....",
+    exampleNl: "Die grap die hij maakte op de begrafenis was compleet ....",
+    difficulty: "medium"
+  },
+  {
+    word: "BB",
+    explanationEn: "Short for baby or babe.",
+    explanationNl: "Afkorting voor baby of babe.",
+    exampleEn: "Hey ..., how are you?",
+    exampleNl: "Hey ..., hoe gaat het?",
+    difficulty: "easy"
+  },
+  {
+    word: "Big mad",
+    explanationEn: "Extremely angry.",
+    explanationNl: "Extreem boos.",
+    exampleEn: "He was ... when he lost the game.",
+    exampleNl: "Hij was ... toen hij de wedstrijd verloor.",
+    difficulty: "medium"
+  },
+  {
+    word: "Big brain",
+    explanationEn: "Very smart or a clever move.",
+    explanationNl: "Heel slim of een slimme zet.",
+    exampleEn: "That was a ... move right there.",
+    exampleNl: "Dat was echt een ... zet.",
+    difficulty: "medium"
+  },
+  {
+    word: "Boo",
+    explanationEn: "Romantic partner.",
+    explanationNl: "Romantische partner.",
+    exampleEn: "I'm going to the movies with my ....",
+    exampleNl: "Ik ga naar de film met mijn ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Boo'd up",
+    explanationEn: "Being in a relationship.",
+    explanationNl: "In een relatie zijn.",
+    exampleEn: "They've been ... since last summer.",
+    exampleNl: "Ze zijn al sinds vorige zomer ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Boi",
+    explanationEn: "Alternate spelling of boy.",
+    explanationNl: "Alternatieve spelling van boy (jongen).",
+    exampleEn: "He's a good ....",
+    exampleNl: "Hij is een goede ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Bougie",
+    explanationEn: "Fancy or high-class.",
+    explanationNl: "Luxe of high-class.",
+    exampleEn: "She only eats at ... restaurants.",
+    exampleNl: "Ze eet alleen in ... restaurants.",
+    difficulty: "medium"
+  },
+  {
+    word: "Boutta",
+    explanationEn: "About to.",
+    explanationNl: "Op het punt staan om.",
+    exampleEn: "I'm ... head out.",
+    exampleNl: "Ik sta ... om te vertrekken.",
+    difficulty: "easy"
+  },
+  {
+    word: "Breadcrumbing",
+    explanationEn: "Giving someone attention without commitment.",
+    explanationNl: "Iemand aandacht geven zonder je te binden.",
+    exampleEn: "He's just ... you, move on.",
+    exampleNl: "Hij is je gewoon aan het ..., ga verder.",
+    difficulty: "hard"
+  },
+  {
+    word: "Canon",
+    explanationEn: "Official story in media.",
+    explanationNl: "Officieel verhaal in media.",
+    exampleEn: "Is that event actually ... in the universe?",
+    exampleNl: "Is die gebeurtenis eigenlijk ... in het universum?",
+    difficulty: "hard"
+  },
+  {
+    word: "Headcanon",
+    explanationEn: "Fan's personal idea about a story.",
+    explanationNl: "Persoonlijk idee van een fan over een verhaal.",
+    exampleEn: "In my ..., they end up together.",
+    exampleNl: "In mijn ... eindigen ze samen.",
+    difficulty: "hard"
+  },
+  {
+    word: "Cancel",
+    explanationEn: "Reject or cut someone off.",
+    explanationNl: "Iemand afwijzen of boycotten.",
+    exampleEn: "The internet decided to ... him after that tweet.",
+    exampleNl: "Het internet besloot hem te ... na die tweet.",
+    difficulty: "medium"
+  },
+  {
+    word: "No cap",
+    explanationEn: "Not lying, for real.",
+    explanationNl: "Niet gelogen, echt waar.",
+    exampleEn: "That was the best burger I've ever had, ....",
+    exampleNl: "Dat was de beste hamburger die ik ooit heb gehad, ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Catch these hands",
+    explanationEn: "Fight threat.",
+    explanationNl: "Dreigement om te vechten.",
+    exampleEn: "If he says that again, he's gonna ....",
+    exampleNl: "Als hij dat nog een keer zegt, gaat hij ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Catfish",
+    explanationEn: "Pretend to be someone else online.",
+    explanationNl: "Zich online voordoen als iemand anders.",
+    exampleEn: "I think the person I'm talking to is a ....",
+    exampleNl: "Ik denk dat de persoon met wie ik praat een ... is.",
+    difficulty: "medium"
+  },
+  {
+    word: "Caught in 4K",
+    explanationEn: "Caught with clear evidence.",
+    explanationNl: "Betrapt met duidelijk bewijs.",
+    exampleEn: "He tried to deny it, but he was ....",
+    exampleNl: "Hij probeerde het te ontkennen, maar hij werd ....",
+    difficulty: "medium"
+  },
+  {
+    word: "CEO of",
+    explanationEn: "Someone who excels at something.",
+    explanationNl: "Iemand die ergens in uitblinkt.",
+    exampleEn: "He is the ... sleeping in class.",
+    exampleNl: "Hij is de ... slapen in de klas.",
+    difficulty: "medium"
+  },
+  {
+    word: "Chad",
+    explanationEn: "Confident attractive man stereotype.",
+    explanationNl: "Stereotype van een zelfverzekerde, aantrekkelijke man.",
+    exampleEn: "He acts like such a ....",
+    exampleNl: "Hij gedraagt zich echt als een ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Chill",
+    explanationEn: "Relax or hang out.",
+    explanationNl: "Ontspannen of rondhangen.",
+    exampleEn: "Let's just ... at my place tonight.",
+    exampleNl: "Laten we vanavond gewoon ... bij mij thuis.",
+    difficulty: "easy"
+  },
+  {
+    word: "Code 9",
+    explanationEn: "Parents are nearby.",
+    explanationNl: "Ouders zijn in de buurt.",
+    exampleEn: "I can't talk right now, ....",
+    exampleNl: "Ik kan nu niet praten, ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Crunk",
+    explanationEn: "Crazy and drunk.",
+    explanationNl: "Gek en dronken.",
+    exampleEn: "The party got really ... last night.",
+    exampleNl: "Het feest werd gisteravond echt ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Curve",
+    explanationEn: "Reject someone romantically.",
+    explanationNl: "Iemand romantisch afwijzen.",
+    exampleEn: "I tried to get her number, but she ... me.",
+    exampleNl: "Ik probeerde haar nummer te krijgen, maar ze ... me.",
+    difficulty: "medium"
+  },
+  {
+    word: "Cursed",
+    explanationEn: "Unsettling or weird.",
+    explanationNl: "Verontrustend of raar.",
+    exampleEn: "That image is absolutely ....",
+    exampleNl: "Die afbeelding is echt ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Daddy",
+    explanationEn: "Attractive dominant older man.",
+    explanationNl: "Aantrekkelijke, dominante oudere man.",
+    exampleEn: "Pedro Pascal is the internet's ....",
+    exampleNl: "Pedro Pascal is de ... van het internet.",
+    difficulty: "medium"
+  },
+  {
+    word: "Ded",
+    explanationEn: "Something extremely funny.",
+    explanationNl: "Iets wat extreem grappig is.",
+    exampleEn: "That joke has me ....",
+    exampleNl: "Door die grap ben ik echt ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Do it for the plot",
+    explanationEn: "Take a risk for excitement.",
+    explanationNl: "Een risico nemen voor de spanning.",
+    exampleEn: "I shouldn't text my ex, but I might just ....",
+    exampleNl: "Ik zou mijn ex niet moeten appen, maar ik doe het misschien gewoon ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Dope",
+    explanationEn: "Cool or awesome.",
+    explanationNl: "Cool of geweldig.",
+    exampleEn: "That's a ... jacket.",
+    exampleNl: "Dat is een ... jas.",
+    difficulty: "easy"
+  },
+  {
+    word: "DTF",
+    explanationEn: "Willing to hook up.",
+    explanationNl: "Bereid om te daten/hooken.",
+    exampleEn: "He asked if I was ..., but I said no.",
+    exampleNl: "Hij vroeg of ik ... was, maar ik zei nee.",
+    difficulty: "hard"
+  },
+  {
+    word: "E-boy",
+    explanationEn: "Internet-style teenage boy.",
+    explanationNl: "Tienerjongen met een internetstijl.",
+    exampleEn: "He dresses like an ....",
+    exampleNl: "Hij kleedt zich als een ....",
+    difficulty: "medium"
+  },
+  {
+    word: "E-girl",
+    explanationEn: "Internet-style teenage girl.",
+    explanationNl: "Tiener meisje met een internetstijl.",
+    exampleEn: "She has that classic ... makeup.",
+    exampleNl: "Ze heeft die klassieke ... make-up.",
+    difficulty: "medium"
+  },
+  {
+    word: "Enby",
+    explanationEn: "Non-binary person.",
+    explanationNl: "Non-binair persoon.",
+    exampleEn: "My friend is an ....",
+    exampleNl: "Mijn vriend is een ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Fam",
+    explanationEn: "Close friends or family.",
+    explanationNl: "Goede vrienden of familie.",
+    exampleEn: "What's up, ...?",
+    exampleNl: "Hoe gaat het, ...?",
+    difficulty: "easy"
+  },
+  {
+    word: "FBOI",
+    explanationEn: "Player who only wants sex.",
+    explanationNl: "Player die alleen maar seks wil.",
+    exampleEn: "Don't date him, he's a total ....",
+    exampleNl: "Date niet met hem, hij is een echte ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Finsta",
+    explanationEn: "Fake/private Instagram account.",
+    explanationNl: "Nep/privé Instagram-account.",
+    exampleEn: "I only post those pictures on my ....",
+    exampleNl: "Ik post die foto's alleen op mijn ....",
+    difficulty: "medium"
+  },
+  {
+    word: "FOMO",
+    explanationEn: "Fear of missing out.",
+    explanationNl: "Angst om iets te missen.",
+    exampleEn: "I didn't want to go, but I had bad ....",
+    exampleNl: "Ik wilde niet gaan, maar ik had erge ....",
+    difficulty: "medium"
+  },
+  {
+    word: "FWB",
+    explanationEn: "Friends with benefits.",
+    explanationNl: "Vrienden met voordelen.",
+    exampleEn: "We're not dating, we're just ....",
+    exampleNl: "We daten niet, we zijn gewoon ....",
+    difficulty: "hard"
+  },
+  {
+    word: "Gas",
+    explanationEn: "Really good.",
+    explanationNl: "Echt heel goed.",
+    exampleEn: "This food is ....",
+    exampleNl: "Dit eten is ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Gassing",
+    explanationEn: "Hyping someone up.",
+    explanationNl: "Iemand ophemelen.",
+    exampleEn: "Stop ... me up, I'm blushing.",
+    exampleNl: "Stop met me te ..., ik bloos ervan.",
+    difficulty: "medium"
+  },
+  {
+    word: "Goals",
+    explanationEn: "Something aspirational.",
+    explanationNl: "Iets om naar te streven.",
+    exampleEn: "Their relationship is literally ....",
+    exampleNl: "Hun relatie is letterlijk ....",
+    difficulty: "easy"
+  },
+  {
+    word: "Hype",
+    explanationEn: "Excitement or praise.",
+    explanationNl: "Opwinding of lof.",
+    exampleEn: "I don't get the ... around this movie.",
+    exampleNl: "Ik snap de ... rond deze film niet.",
+    difficulty: "medium"
+  },
+  {
+    word: "IRL",
+    explanationEn: "In real life.",
+    explanationNl: "In het echte leven.",
+    exampleEn: "We met online, but we're hanging out ... today.",
+    exampleNl: "We hebben elkaar online ontmoet, maar we spreken vandaag ... af.",
+    difficulty: "easy"
+  },
+  {
+    word: "IYKYK",
+    explanationEn: "If you know, you know.",
+    explanationNl: "Als je het weet, weet je het.",
+    exampleEn: "That party last night... ....",
+    exampleNl: "Dat feestje gisteravond... ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Juice",
+    explanationEn: "Influence or power.",
+    explanationNl: "Invloed of macht.",
+    exampleEn: "He's got a lot of ... in this city.",
+    exampleNl: "Hij heeft veel ... in deze stad.",
+    difficulty: "hard"
+  },
+  {
+    word: "Juuling",
+    explanationEn: "Using a vape device.",
+    explanationNl: "Een vape gebruiken.",
+    exampleEn: "They got caught ... in the bathroom.",
+    exampleNl: "Ze werden betrapt op ... in de wc.",
+    difficulty: "hard"
+  },
+  {
+    word: "Left on read",
+    explanationEn: "Message read but ignored.",
+    explanationNl: "Bericht gelezen maar genegeerd.",
+    exampleEn: "I asked him out and he left me ....",
+    exampleNl: "Ik vroeg hem mee uit en hij liet me ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Lit",
+    explanationEn: "Very exciting or fun.",
+    explanationNl: "Heel spannend of leuk.",
+    exampleEn: "That concert was absolutely ....",
+    exampleNl: "Dat concert was echt ....",
+    difficulty: "easy"
+  },
+  {
+    word: "OK Boomer",
+    explanationEn: "Dismissing an older person's opinion.",
+    explanationNl: "De mening van een ouder persoon wegwuiven.",
+    exampleEn: "..., whatever you say.",
+    exampleNl: "..., wat jij zegt.",
+    difficulty: "medium"
+  },
+  {
+    word: "Plot twist",
+    explanationEn: "Unexpected turn.",
+    explanationNl: "Onverwachte wending.",
+    exampleEn: "..., we actually ended up winning.",
+    exampleNl: "..., we hebben uiteindelijk toch gewonnen.",
+    difficulty: "easy"
+  },
+  {
+    word: "Send it",
+    explanationEn: "Go all in.",
+    explanationNl: "Er helemaal voor gaan.",
+    exampleEn: "I don't know if I can make this jump, but I'm gonna ....",
+    exampleNl: "Ik weet niet of ik deze sprong kan maken, maar ik ga het gewoon ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Temu",
+    explanationEn: "Cheap knockoff quality.",
+    explanationNl: "Goedkope namaak kwaliteit.",
+    exampleEn: "Those shoes look like they're from ....",
+    exampleNl: "Die schoenen zien eruit alsof ze van ... komen.",
+    difficulty: "hard"
+  },
+  {
+    word: "Thirsty",
+    explanationEn: "Desperate for attention.",
+    explanationNl: "Wanhopig op zoek naar aandacht.",
+    exampleEn: "Posting that selfie was so ....",
+    exampleNl: "Die selfie posten was echt ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Yeet",
+    explanationEn: "Throw something energetically.",
+    explanationNl: "Iets met veel energie gooien.",
+    exampleEn: "I'm gonna ... this can into the trash.",
+    exampleNl: "Ik ga dit blikje in de prullenbak ....",
+    difficulty: "medium"
+  },
+  {
+    word: "Zoo-wee-mama",
+    explanationEn: "Expression of excitement.",
+    explanationNl: "Uitdrukking van opwinding.",
+    exampleEn: "..., that was a crazy ride!",
+    exampleNl: "..., dat was een gekke rit!",
+    difficulty: "hard"
+  },
+  {
+    word: "Bombastic side eye",
+    explanationEn: "Dramatic disapproval look.",
+    explanationNl: "Dramatische blik van afkeuring.",
+    exampleEn: "I gave him the ... when he said that.",
+    exampleNl: "Ik gaf hem de ... toen hij dat zei.",
+    difficulty: "medium"
+  },
+  {
+    word: "Bread",
+    explanationEn: "Money.",
+    explanationNl: "Geld.",
+    exampleEn: "Let's get this ....",
+    exampleNl: "Laten we dit ... gaan verdienen.",
+    difficulty: "medium"
+  }
+];
+
+        // Pak 10 willekeurige woorden uit de lijst
+        const words = allWords
+            .sort(() => Math.random() - 0.5) // Schud de lijst
+            .slice(0, 10);                   // Neem de eerste 10
+
+        let currentLang = 'nl';
+        let currentIndex = 0;
+        let score = 0;
+        let canAnswer = true;
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.innerText.toLowerCase() === lang));
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            const current = words[currentIndex];
+            const expKey = currentLang === 'nl' ? 'explanationNl' : 'explanationEn';
+            const exKey = currentLang === 'nl' ? 'exampleNl' : 'exampleEn';
+
+            document.getElementById('slang-word').innerText = current.word;
+            document.getElementById('example-sentence').innerText = current[exKey];
+            document.getElementById('difficulty').innerText = current.difficulty;
+
+            let options = [current[expKey]];
+            while(options.length < 3) {
+                let rand = allWords[Math.floor(Math.random() * allWords.length)][expKey];
+                if(!options.includes(rand)) options.push(rand);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('options');
+            container.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                container.appendChild(btn);
+            });
+
+            document.getElementById('progress-bar').style.width = (currentIndex / words.length * 100) + '%';
+        }
+
+        function checkAnswer(selected, btn) {
+            if(!canAnswer) return;
+            canAnswer = false;
+            const correct = currentLang === 'nl' ? words[currentIndex].explanationNl : words[currentIndex].explanationEn;
+
+            if(selected === correct) {
+                btn.classList.add('correct');
+                score++;
+            } else {
+                btn.classList.add('wrong');
+                Array.from(document.querySelectorAll('.option-btn')).forEach(b => {
+                    if(b.innerText === correct) b.classList.add('correct');
+                });
+            }
+
+            setTimeout(() => {
+                currentIndex++;
+                if(currentIndex < words.length) loadQuestion();
+                else showResults();
+            }, 1200);
+        }
+
+        function showResults() {
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${score}/${words.length}`;
+
+            const resTitle = document.getElementById('res-title');
+            const resText = document.getElementById('result-text');
+
+           /* if(currentLang === 'nl') {
+                resTitle.innerText = "Quiz Voltooid!";
+                resText.innerText = score > 7 ? "Perfect! Jij bent een echte Sigma." : "Niet slecht, bro!";
+            } else {
+                resTitle.innerText = "Quiz Finished!";
+                resText.innerText = score > 7 ? "Perfect! You're a true Sigma." : "Not bad, bro!";
+            }*/
+
+             const resultText = document.getElementById('result-text');
+			            if (score === words.length) resultText.innerText = "Perfect! Jij bent een echte Sigma.";
+			            else if (score > words.length / 2) resultText.innerText = "Niet slecht, je hebt aardig wat rizz!";
+            else resultText.innerText = "Tijd om wat meer TikToks te kijken, bro.";
+
+
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
